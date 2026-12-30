@@ -34,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PARTSGEN = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 import kenv
+import drawer
 CODEX = os.path.join(HERE, 'codex')
 PAL = {'red': (240, 20, 20), 'orange': (255, 130, 0), 'yellow': (255, 255, 0), 'lime': (170, 240, 20), 'green': (0, 170, 50),
        'cyan': (60, 210, 255), 'blue': (0, 60, 240), 'purple': (150, 30, 230), 'pink': (255, 140, 200), 'brown': (140, 90, 50),
@@ -56,13 +57,6 @@ ROOT_FULL = {
     'front': ROOT_TEXT['front'],
     'back': '- 根元: 房の上の端は、後頭部（丸いドーム）の下に隠れます。赤い範囲の上の端から、さらに上へ少し（房の長さの 1〜2 割）描き足して、**幅を保ったまま**、ゆるい弧で終わらせます（細くとがらせません）。根元のほうは、後頭部と同じ色・同じ明るさにして、輪郭線を薄くします（後頭部となめらかにつながるように）。後頭部そのもの（丸いドーム）は描きません。\n- 毛先の色が違う髪（毛先だけ別の色）は、hair.png と同じ毛先にだけ、同じように入れます。',
 }
-
-
-def codex_exe():
-    exe = kenv.codex_exe()                           # 探し方は kenv.py（pipeline.py と同じ）
-    if not exe:
-        sys.exit('Codex CLI が見つかりません。環境変数 CODEX_EXE に codex の実行ファイルを指定してください。')
-    return exe
 
 
 class Ctx:
@@ -111,23 +105,17 @@ def run_jobs(c, jobs, par=4):
     """jobs: [(出力の名前, 指示文, {渡す名前: PIL の絵})]。同時に par 個まで。出来た絵は hair/src/<名前>.png"""
     if os.environ.get('HAIR_ONLY'):                 # HAIR_ONLY=front_in_1,back_in_0: その絵だけ描き直す
         jobs = [j_ for j_ in jobs if j_[0] in os.environ['HAIR_ONLY'].split(',')]
-    exe = codex_exe(); res = {}; sem = threading.Semaphore(par)
+    exe = drawer.require(); res = {}; sem = threading.Semaphore(par)
 
     def one(name, prompt, ins):
         with sem:
             job = os.path.join(c.hd, 'jobs', name)
             shutil.rmtree(job, ignore_errors=True); os.makedirs(job)
-            args = []
             for nm, im in ins.items():
-                im.save(os.path.join(job, nm + '.png')); args += ['-i', nm + '.png']
+                im.save(os.path.join(job, nm + '.png'))
             open(os.path.join(job, 'prompt.txt'), 'w', encoding='utf-8').write(prompt)
             t0 = time.time()
-            try:
-                with open(os.path.join(job, 'out.txt'), 'wb') as log:
-                    subprocess.run([exe, 'exec', '--skip-git-repo-check', '-s', 'workspace-write', '-C', job] + args + ['-'],
-                                   input=prompt.encode('utf-8'), stdout=log, stderr=subprocess.STDOUT, cwd=job, timeout=420)
-            except subprocess.TimeoutExpired:
-                pass
+            drawer.generate(exe, job, list(ins), name, prompt, 420)
             got = os.path.join(job, name + '.png')
             if os.path.isfile(got):
                 dst = c.src(name)

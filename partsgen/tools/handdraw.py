@@ -24,7 +24,6 @@
 """
 import os
 import shutil
-import subprocess
 import sys
 import threading
 import time
@@ -32,6 +31,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import kenv  # noqa: E402
+import drawer
 
 sys.stdout.reconfigure(encoding="utf-8")
 JOBS = {"70": ("70_sleeve", "70"), "72": ("72_sleeve_b", "70"), "71": ("71_hands", "71"), "73": ("73_hands_b", "71"),
@@ -70,17 +70,11 @@ def draw_one(work, chardir, exe, n, res, timeout=480):
     prompt = open(os.path.join(chardir, "prompts", "prompt_%s.txt" % pn), encoding="utf-8").read().replace("{OUT}", out)
     job = os.path.join(d, "_jobs", "j" + n)
     shutil.rmtree(job, ignore_errors=True); os.makedirs(job)
-    args = []
     for name in refs:
-        shutil.copy(os.path.join(d, name + ".png"), os.path.join(job, name + ".png")); args += ["-i", name + ".png"]
+        shutil.copy(os.path.join(d, name + ".png"), os.path.join(job, name + ".png"))
     open(os.path.join(job, "prompt.txt"), "w", encoding="utf-8", newline="\n").write(prompt)
-    t0 = time.time(); note = ""
-    try:
-        with open(os.path.join(job, "out.txt"), "wb") as log:
-            subprocess.run([exe, "exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", job] + args + ["-"],
-                           input=prompt.encode("utf-8"), stdout=log, stderr=subprocess.STDOUT, cwd=job, timeout=timeout)
-    except subprocess.TimeoutExpired:
-        note = "（%d 秒で打ち切り）" % timeout
+    t0 = time.time()
+    note = drawer.generate(exe, job, list(refs), out, prompt, timeout)
     got = os.path.join(job, out + ".png")
     if os.path.isfile(got):
         dst = os.path.join(d, out + ".png")
@@ -104,9 +98,7 @@ def main():
     chardir = os.path.join(os.path.dirname(HERE), "chars", char)
     if cmd == "ref":
         make_ref(work); return
-    exe = kenv.codex_exe()
-    if not exe:
-        sys.exit("Codex CLI が見つかりません。環境変数 CODEX_EXE に codex の実行ファイルを指定してください。")
+    exe = drawer.require()
     ns = sys.argv[3:]
     res, th = {}, []
     for n in ns:

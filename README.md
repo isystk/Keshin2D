@@ -35,7 +35,7 @@
 自分のキャラクターを作る場合は、さらに次のものが必要です（くわしくは [partsgen/README.md](partsgen/README.md)）。
 
 - Python 3.10 以上（`numpy`・`opencv-python`・`pillow`）、Node.js 22 以上
-- **画像生成ができる Codex CLI**（OpenAI。利用には、OpenAI の契約が要ります。Windows の Codex アプリ同梱の物で確かめています）
+- **画像生成ができる Codex CLI**（OpenAI。利用には、OpenAI の契約が要ります。Windows の Codex アプリ同梱の物で確かめています。代わりに [OpenAI の画像 API](partsgen/README.md#codex-の代わりに-openai-の画像-api-を使う) も使えます）
 - Real-ESRGAN（絵の拡大に使います。Vulkan に対応した GPU が要ります。同梱はしていませんが、準備のコマンド 1 つで、配布元から取ってこられます。[partsgen/UPSCALER.md](partsgen/UPSCALER.md)）
 - AI のコーディングエージェント（Claude Code など。作業を進めさせます）
 

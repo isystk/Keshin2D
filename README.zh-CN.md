@@ -36,7 +36,7 @@ Keshin2D 把拆成部件的角色图用 WebGL2 做网格变形，每一帧绘制
 想制作自己的角色，还需要下面这些（详见 [partsgen/README.md](partsgen/README.md)，日文）。
 
 - Python 3.10 或更高版本（`numpy`、`opencv-python`、`pillow`），Node.js 22 或更高版本
-- **能生成图像的 Codex CLI**（OpenAI。使用需要 OpenAI 的订阅。已用 Windows 版 Codex 应用自带的版本确认）
+- **能生成图像的 Codex CLI**（OpenAI。使用需要 OpenAI 的订阅。已用 Windows 版 Codex 应用自带的版本确认。也可以改用 [OpenAI 图像 API](partsgen/README.md#codex-の代わりに-openai-の画像-api-を使う)）
 - Real-ESRGAN（用来放大图像。需要支持 Vulkan 的 GPU。没有随仓库附带，但用一条准备命令就能从发布方下载。见 [partsgen/UPSCALER.md](partsgen/UPSCALER.md)）
 - AI 编程代理（Claude Code 等，由它来推进作业）
 
