@@ -36,7 +36,7 @@ The control panel and the character-building documents are in Japanese. This pag
 To build your own character you also need the following (details in [partsgen/README.md](partsgen/README.md), Japanese):
 
 - Python 3.10 or later (`numpy`, `opencv-python`, `pillow`) and Node.js 22 or later
-- **A Codex CLI that can generate images** (OpenAI; needs an OpenAI plan. Tested with the one that comes with the Codex app for Windows)
+- **A Codex CLI that can generate images** (OpenAI; needs an OpenAI plan. Tested with the one that comes with the Codex app for Windows. You can use the [OpenAI Images API](partsgen/README.md#codex-の代わりに-openai-の画像-api-を使う) instead)
 - Real-ESRGAN for upscaling (needs a Vulkan-capable GPU; not bundled, but one setup command fetches it from its publisher. See [partsgen/UPSCALER.md](partsgen/UPSCALER.md))
 - An AI coding agent such as Claude Code, which carries out the work
 

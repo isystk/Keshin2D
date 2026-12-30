@@ -33,6 +33,7 @@ ROOT = os.path.dirname(PARTSGEN)            # Keshin2D
 PY = [sys.executable, "-I"]
 sys.path.insert(0, HERE)
 import kenv
+import drawer
 
 # モデルの名前に使える文字。ビューアの ?model= と同じ（ほかの文字は、ビューアが取り除くので、開けない）
 MODEL_NAME_RE = re.compile(r"[A-Za-z0-9_-]+")
@@ -134,13 +135,6 @@ def run(cmd, **kw):
 
 
 # ---------------------------------------------------------------- draw
-def codex_exe():
-    exe = kenv.codex_exe()                           # 探し方は kenv.py（hairdraw.py と同じ）
-    if not exe:
-        sys.exit("Codex CLI が見つかりません。環境変数 CODEX_EXE に codex の実行ファイルを指定してください。")
-    return exe
-
-
 def eye_ref(o):
     """瞳の差分を描かせるときの見本: 髪なしの絵の片目を大きく切り出す（char.json の eyeL.box は 3 倍の絵での座標）"""
     from PIL import Image
@@ -283,22 +277,16 @@ def draw_one(o, exe, n, res):
     prompt = open(pr, encoding="utf-8").read().replace("{OUT}", out)
     job = os.path.join(o.work, "_jobs", "j" + n)
     shutil.rmtree(job, ignore_errors=True); os.makedirs(job)
-    args = []
     for name, stem in ins.items():
         src = os.path.join(o.work, stem + ".png")
         if not os.path.isfile(src):
             res[n] = "入力の絵がありません: " + src; return
-        shutil.copy(src, os.path.join(job, name + ".png")); args += ["-i", name + ".png"]
+        shutil.copy(src, os.path.join(job, name + ".png"))
     open(os.path.join(job, "prompt.txt"), "w", encoding="utf-8", newline="\n").write(prompt)     # 渡した指示文（記録用）
-    t0 = time.time(); note = ""
-    try:
-        with open(os.path.join(job, "out.txt"), "wb") as log:
-            subprocess.run([exe, "exec", "--skip-git-repo-check", "-s", "workspace-write", "-C", job] + args + ["-"],
-                           input=prompt.encode("utf-8"), stdout=log, stderr=subprocess.STDOUT, cwd=job, timeout=o.timeout)
-    except subprocess.TimeoutExpired:
-        note = "（%d 秒で打ち切り）" % o.timeout
+    t0 = time.time()
+    note = drawer.generate(exe, job, list(ins), out, prompt, o.timeout)
     got = os.path.join(job, out + ".png")
-    if not os.path.isfile(got):
+    if exe and not os.path.isfile(got):
         # 打ち切られても、描けた絵が Codex 側に残っていることがある
         c = [p for p in glob.glob(os.path.join(os.path.expanduser("~"), ".codex", "generated_images", "**", "*.png"), recursive=True) if os.path.getmtime(p) >= t0]
         if len(c) == 1 and len(res["_ns"]) == 1:
@@ -323,7 +311,7 @@ def draw_one(o, exe, n, res):
 
 
 def draw(o):
-    exe = codex_exe()
+    exe = drawer.require()
     ns = o.args
     for n in ns:
         if n not in JOBS:
@@ -532,15 +520,18 @@ def check(o):
     rc, out = run([node, "-e", "import('./partsgen/tools/chromeclose.mjs').then((m) => console.log(m.CHROME || ''))"], cwd=ROOT) if node else (1, "")
     chrome = out.strip().splitlines()[-1] if rc == 0 and out.strip() else ""
     say(bool(chrome), "Chrome / Edge: " + (chrome or "見つかりません → 環境変数 AVATAR_CHROME に実行ファイルを指定"))
-    exe = kenv.codex_exe()
-    if exe:
-        try:
-            rc, out = run([exe, "--version"])
-        except OSError as e:
-            rc, out = 1, str(e)
-        say(rc == 0, "Codex CLI: %s（%s）" % (exe, out.strip().splitlines()[-1] if out.strip() else "版が分かりません"))
+    if drawer.backend() == "openai":
+        say(bool(os.environ.get("OPENAI_API_KEY")), "画像 API（OpenAI）: 環境変数 OPENAI_API_KEY " + ("あり" if os.environ.get("OPENAI_API_KEY") else "がありません"))
     else:
-        say(False, "Codex CLI が見つかりません → 環境変数 CODEX_EXE に codex の実行ファイルを指定（画像生成ができるもの）")
+        exe = kenv.codex_exe()
+        if exe:
+            try:
+                rc, out = run([exe, "--version"])
+            except OSError as e:
+                rc, out = 1, str(e)
+            say(rc == 0, "Codex CLI: %s（%s）" % (exe, out.strip().splitlines()[-1] if out.strip() else "版が分かりません"))
+        else:
+            say(False, "Codex CLI が見つかりません → 環境変数 CODEX_EXE に codex の実行ファイルを指定（画像生成ができるもの）")
     work, why = kenv.work_base_info()
     say(bool(work), "作業フォルダの置き場所: %s（%s）" % (work, why) if work else why)
     try:

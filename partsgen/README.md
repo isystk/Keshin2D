@@ -38,6 +38,21 @@
 - 別の場所の Codex を使うときは、環境変数 `CODEX_EXE` に実行ファイルを指定します。
 - `pipeline.py check` は、Codex が起動できるか（`codex --version`）までしか確かめません。**画像生成が使えるかは、最初に描かせる段階（段階 1 の `draw … 00`）で分かります。** 描けずに止まったら、作業フォルダの `_jobs/j00/out.txt`（Codex の記録）を見てください。
 
+### Codex の代わりに OpenAI の画像 API を使う
+
+Codex CLI の画像生成が使えない PC では、画像 API で描けます。環境変数を 2 つ設定してから、ふだんどおりに進めます。
+
+```bash
+export KESHIN2D_DRAW=openai
+export OPENAI_API_KEY=...        # OpenAI の API キー
+```
+
+- API の利用料は、ChatGPT の契約とは別に、使った分だけかかります。
+- モデルは `gpt-image-2.6-sunburst` です。変えるときは `KESHIN2D_OPENAI_MODEL` に指定します。
+- 大きさと透過の背景は、指示文の言葉から決めます。
+- Codex で描いた場合と同じ仕上がりになるかは、確かめていません。
+- 検査は `python3 partsgen/tools/drawer_test.py`（外へは通信しません）。
+
 ### 作業フォルダ
 
 - 描かせた絵・拡大した絵・確認の撮影は、リポジトリの外の「作業フォルダ」に置きます。既定は `%LOCALAPPDATA%\keshin2d_work\<キャラ名>`（Windows 以外は `~/keshin2d_work/<キャラ名>`）。キャラ 1 体で、数百 MB〜数 GB になります。
